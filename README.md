@@ -1,6 +1,6 @@
 # 0h h1 solver
 
-A bot that plays [0h h1](https://0hh1.com/), a logic game I have been playing for a while now. It opens the game in Chrome, reads the board, solves it and clicks in the answer. Then it starts the next one.
+A bot that plays [0h h1](https://0hh1.com/), a logic game I have been playing for a while now. It opens the game in Chrome, reads the board, solves it with logic alone and clicks in the answer. Then it starts the next one.
 
 <img src="docs/bot.gif" width="300" alt="The bot picks a 10 by 10 board, and its empty tiles fill in with yellow and blue, column by column, until the game says Awesome!">
 
@@ -16,8 +16,13 @@ Fill the grid with two colors so that:
 
 ## How it works
 
-- **`main.py` solves the board** by backtracking. It goes through the empty tiles one by one, puts in the first color that doesn't break a rule, and moves on. When neither color fits, it goes back and changes an earlier tile.
-- **`webscraper.py` plays the game.** It reads the color of every tile from the page, gives the grid to the solver, and then clicks each empty tile: once for yellow, twice for blue.
+**`main.py` solves the board.** It takes one row or column at a time and goes through every way to finish it that follows the rules. If a tile gets the same color in all of them, it has to be that color, so the solver fills it in. Each new tile narrows down the lines that cross it, and the solver keeps going around until the board is full. It never guesses, so it never has to take a tile back.
+
+<img src="docs/solver.gif" width="240" alt="An 8 by 8 board with 15 of its tiles given. An outline moves over its rows and columns, and the tiles that can only be one color fill in until the board is full.">
+
+*The solver on an 8×8 board. The dots mark the tiles it was given.*
+
+**`webscraper.py` plays the game.** It reads the color of every tile from the page, gives the grid to the solver, and then clicks each empty tile: once for yellow, twice for blue.
 
 ## Run it
 

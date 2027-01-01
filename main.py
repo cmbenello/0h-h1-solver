@@ -1,86 +1,69 @@
-def is_valid(grid, row, col, color):
+"""
+Solves 0h h1 boards with logic alone. It only fills in tiles it is sure about,
+so it never has to guess or take one back.
+
+In the grid, yellow is 1, blue is 2 and an empty tile is 0.
+"""
+from itertools import product
+
+def possible_lines(n):
     """
-    Check if adding a tile of the given color at the given position is valid.
+    Every full row or column the rules allow: as many 1s as 2s, and never three
+    of the same in a row.
     """
-    # Check if the two pieces on eithe side of it are the same color:
-    # Start horizontally
-    if(row + 1 < len(grid) and grid[row + 1][col] == color) and (row - 1 >= 0 and grid[row - 1][col] == color):
-        return False
-    # Then check the vertical
-    if(col + 1 < len(grid) and grid[row][col + 1] == color) and (col - 1 >= 0 and grid[row][col - 1] == color):
-        return False
-    
-    # Next check that there arne't already two conseuctive pieces of the same color next to it
-    # Check horitzonally right then left
-    if (row + 2 < len(grid) and grid[row + 1][col] == color and grid[row + 2][col] == color):
-        return False
-    if (row - 2 >= 0 and grid[row - 1][col] == color and grid[row - 2][col] == color):
-        return False
-    # check veritcally down then up
-    if (col + 2 < len(grid) and grid[row][col + 1] == color and grid[row][col + 2] == color):
-        return False
-    if (col - 2 >= 0 and grid[row][col - 1] == color and grid[row][col - 2] == color):
-        return False
-    
-    # Check for the equal number of blue and yellow tiles constraint in rows and columns.
-    row_count = sum(1 for i in grid[row] if i == color)
-    col_count = sum(1 for i in range(len(grid)) if grid[i][col] == color)
-    if row_count == len(grid) // 2 or col_count == len(grid) // 2:
-        return False
+    return [line for line in product([1, 2], repeat=n)
+            if line.count(1) == line.count(2)
+            and all(len(set(line[i:i + 3])) > 1 for i in range(n - 2))]
 
-    grid[row][col] = color
-    # Check if the row or column becomes identical to another. Only full ones
-    # count: two that are still being filled in may yet end up different.
-    column = [grid[r][col] for r in range(len(grid))]
-    for i in range(len(grid)):
+def certain_tiles(line, others, allowed):
+    """
+    The line with every tile filled in that can only be one color.
 
-        if i != row and 0 not in grid[row] and grid[i] == grid[row]:
-            grid[row][col] = 0
-            return False
-        if i != col and 0 not in column and [grid[r][i] for r in range(len(grid))] == column:
-            grid[row][col] = 0
-            return False
-
-    return True
+    Goes through every way to finish the line, leaving out the ones that would
+    make it the same as another line. If a tile has the same color in all of
+    them, it has to be that color.
+    """
+    ways = [way for way in allowed
+            if way not in others
+            and all(tile == 0 or tile == color for tile, color in zip(line, way))]
+    return [colors[0] if len(set(colors)) == 1 else 0 for colors in zip(*ways)]
 
 # Grid is the grid, n is the size of the grid
-def solve(grid, n, row=0, col=0):
+def solve(grid, n):
     """
-    Solve the puzzle using backtracking.
+    Fill in the grid, one row or column at a time, until nothing new turns up.
+    Returns True if that fills the whole grid.
     """
-    if row == n:
-        # Puzzle solved.
-        return True
-    if col == n:
-        # Move to the next row.
-        return solve(grid, n, row + 1, 0)
-    # The cell is alreayd taken
-    elif grid[row][col] != 0:
-        return solve(grid, n, row, col + 1)
-    
-    # Red is 1, blue is 2
-    for color in [1, 2]:
-        if is_valid(grid, row, col, color):
-            grid[row][col] = color
-            if solve(grid, n, row, col + 1):
-                return True
-            # Undo the move (backtrack).
-            grid[row][col] = 0
-    # print_grid(grid)
-    # print("hi")
-    return False
+    allowed = possible_lines(n)
+    rows = [[(row, col) for col in range(n)] for row in range(n)]
+    cols = [[(row, col) for row in range(n)] for col in range(n)]
+
+    found = True
+    while found:
+        found = False
+        for lines in (rows, cols):
+            for cells in lines:
+                line = [grid[row][col] for row, col in cells]
+                if 0 not in line:
+                    continue
+                others = [tuple(grid[row][col] for row, col in other) for other in lines]
+                for (row, col), color in zip(cells, certain_tiles(line, others, allowed)):
+                    if grid[row][col] != color:
+                        grid[row][col] = color
+                        found = True
+    return all(0 not in row for row in grid)
 
 def print_grid(grid):
     for row in grid:
         print(' '.join(str(row)))
 
 def main(grid, n):
-    # Initialize the grid with None to indicate empty cells.
+    # Initialize the grid with 0 to indicate empty cells.
     if solve(grid, n):
         # print_grid(grid)
         return(grid)
     else:
-        print("No solution exists.")
+        print("Logic alone can't finish this board.")
 
 if __name__ == "__main__":
     size = 6  # Size of the grid, change this to the desired even number between 4 and 12
