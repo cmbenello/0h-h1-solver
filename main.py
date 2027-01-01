@@ -4,7 +4,7 @@ def is_valid(grid, row, col, color):
     """
     # Check if the two pieces on eithe side of it are the same color:
     # Start horizontally
-    if(row + 1 < len(grid) and grid[row + 1][col] == color) and (row >= 0 and grid[row - 1][col] == color):
+    if(row + 1 < len(grid) and grid[row + 1][col] == color) and (row - 1 >= 0 and grid[row - 1][col] == color):
         return False
     # Then check the vertical
     if(col + 1 < len(grid) and grid[row][col + 1] == color) and (col - 1 >= 0 and grid[row][col - 1] == color):
@@ -29,13 +29,15 @@ def is_valid(grid, row, col, color):
         return False
 
     grid[row][col] = color
-    # Check if the row or column becomes identical to another.
+    # Check if the row or column becomes identical to another. Only full ones
+    # count: two that are still being filled in may yet end up different.
+    column = [grid[r][col] for r in range(len(grid))]
     for i in range(len(grid)):
 
-        if i != row and grid[i] == grid[row]:
+        if i != row and 0 not in grid[row] and grid[i] == grid[row]:
             grid[row][col] = 0
             return False
-        if i != col and [grid[r][i] for r in range(len(grid))] == [grid[r][col] for r in range(len(grid))]:
+        if i != col and 0 not in column and [grid[r][i] for r in range(len(grid))] == column:
             grid[row][col] = 0
             return False
 
